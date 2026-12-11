@@ -4,15 +4,15 @@ Per panel: the model's curvature along its own normal mode as a local wavenumber
 straight-line part removed (as in surface_zoom), the B3LYP curve of the same mode, the three points
 Gaussian's default step uses (Q = 0, +/-0.010 amu^1/2 A) on the model curve, and the parabola in
 k(Q) through these three points (the cubic and quartic constant Gaussian forms from them), converted
-to the same local wavenumber and with the same straight-line part removed. The label gives Gaussian's
-printed k(i,i,i,i) of the model run and of the B3LYP run.
+to the same local wavenumber and with the same straight-line part removed. Gaussian's printed
+k(i,i,i,i) of the model run and of the B3LYP run are in data/step_figure.csv (for the caption).
 
 Grids: the 0.0002 A zoom (zoom.py) within +/-0.012 A where the panel needs it; MACE-OFF23 methanol
 O-H on the 0.002 A fine grid over +/-0.05 A (smooth, no wobble at 0.0002 A, so no aliasing; its
 stronger bend only shows over the wider range). B3LYP always on the fine grid (smooth).
 
-python step_figure.py <thesis figures dir> [2x2|row]   -> surface_step.{pdf,png} (2 x 2; the row of four,
-where the labels crowd the y ticks, as surface_step_row); data/step_figure.csv
+python step_figure.py <thesis figures dir> [2x2|row]   -> surface_step.{pdf,png} (2 x 2; the row of four
+as surface_step_row); data/step_figure.csv
 """
 
 from __future__ import annotations
@@ -102,25 +102,22 @@ def main(out: Path, layout: str = "2x2") -> None:
         style.clean_axes(ax, grid=False)
         r = res[res.key == key].set_index("method")
         kg, kb = r.loc[m, "quartic_gauss"], r.loc["b3lyp", "quartic_gauss"]
-        ax.text(0.5, 0.97, f"$k_{{iiii}}$ {kg:.0f} / B3LYP {kb:.0f}", transform=ax.transAxes, ha="center",
-                va="top", fontsize=style.ANNOT_FS - 0.5, color=style.INK, zorder=6,
-                bbox=dict(boxstyle="square,pad=0.12", fc="white", ec="none", alpha=0.85))  # fmt: skip
         ax.set_title(f"{style.tex(LABEL[m])}\n{mode_lab}", color=col, fontsize=style.ANNOT_FS)
         ax.set_xlim(-half * 1.04, half * 1.04)
         ax.set_xticks([-0.01, 0, 0.01] if half < 0.02 else [-0.04, 0, 0.04])
         ax.tick_params(labelsize=style.ANNOT_FS - 1)
-        # y range: all plotted data plus headroom for the label (nothing off the scale)
+        # y range: all plotted data, nothing off the scale
         ys = np.concatenate([flat(dr, y), flat(dr, nu(kpar, k0)), by - np.polynomial.polynomial.polyval(bdr, blin)])
         lo, hi = ys.min(), ys.max()
-        ax.set_ylim(lo - 0.06 * (hi - lo), hi + 0.30 * (hi - lo))
+        ax.set_ylim(lo - 0.06 * (hi - lo), hi + 0.06 * (hi - lo))
         rows.append(dict(key=key, model=m, grid=grid, half_range_A=half, n_points=len(dr),
                          dr_minus=gdr[0], dr_plus=gdr[2], q_minus=gq[0], q_plus=gq[2],
                          quartic_gauss=kg, quartic_gauss_b3lyp=kb, quartic_3pt=2 * b, cubic_3pt=a))  # fmt: skip
     if layout == "row":
-        axes[0].set_ylabel(r"$\tilde\nu_{\mathrm{loc}}$, lin. part removed / cm$^{-1}$", fontsize=style.ANNOT_FS)
+        axes[0].set_ylabel(r"$\tilde\nu_{\mathrm{loc}}$ / cm$^{-1}$", fontsize=style.ANNOT_FS)
     else:
         for r_ in range(2):
-            axes[r_, 0].set_ylabel(r"$\tilde\nu_{\mathrm{loc}}$, lin. part" + "\n" + r"removed / cm$^{-1}$", fontsize=style.ANNOT_FS)
+            axes[r_, 0].set_ylabel(r"$\tilde\nu_{\mathrm{loc}}$ / cm$^{-1}$", fontsize=style.ANNOT_FS)
     fig.supxlabel(r"$\Delta r$(X–H) / Å", fontsize=style.BASE_FS)
     g = style.INK_MUTED
     handles = [Line2D([], [], color=style.INK, lw=1.1, label="B3LYP"),

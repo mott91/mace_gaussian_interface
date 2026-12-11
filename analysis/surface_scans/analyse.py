@@ -161,13 +161,10 @@ def figure(curves, res, out: Path, which: str = "energy"):
             ax.set_ylim(-0.5, YMAX[key])
         else:
             ax.axhline(0, color=style.INK_MUTED, lw=0.7, ls="--", zorder=1)
-        # the Gaussian steps (B3LYP's conversion to dr; the models differ by < 2 %)
+        # Gaussian's default step only (B3LYP's conversion to dr; the models differ by < 2 %)
         rb = res[(res.key == key) & (res.method == "b3lyp")].iloc[0]
-        for h in STEPS_Q:
-            x = rb[f"dr_h{h}"]
-            for s in (-1, 1):
-                bx.axvline(s * x, color=style.INK if h == 0.01 else style.GRID,
-                           lw=0.9 if h == 0.01 else 0.7, ls=":" if h == 0.01 else "-", zorder=0)  # fmt: skip
+        for s in (-1, 1):
+            bx.axvline(s * rb["dr_h0.01"], color=style.INK, lw=0.9, ls=":", zorder=0)
         tp = rb["zpe_turning_A"]
         for s in (-1, 1):
             ax.axvline(s * tp, color=style.GRID, lw=0.7, zorder=0)
@@ -181,7 +178,7 @@ def figure(curves, res, out: Path, which: str = "energy"):
         ax.set_xlabel(r"$\Delta r$(X–H) / Å")
         ax.xaxis.set_tick_params(labelbottom=True)
     axes[0, 0].set_ylabel(("$E - E_{\\min}$" if which == "energy" else "$E - E_{\\mathrm{harm}}$") + r" / $10^3$ cm$^{-1}$")
-    axes[1, 0].set_ylabel(r"curvature, $\tilde\nu_{\mathrm{loc}}$" + "\n" + r"minus linear part / cm$^{-1}$")
+    axes[1, 0].set_ylabel(r"curvature, $\tilde\nu_{\mathrm{loc}}$ / cm$^{-1}$")
     h, lab = axes[0, 0].get_legend_handles_labels()
     fig.legend(h, lab, loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=1.2,
                columnspacing=0.8, fontsize=style.ANNOT_FS, borderpad=0)  # fmt: skip
@@ -212,10 +209,8 @@ def zoom_figure(curves, res, out: Path):
             lin = np.polynomial.polynomial.polyfit(x, y, 1)
             ax.plot(x, y - np.polynomial.polynomial.polyval(x, lin), color=col, lw=lw)
         rb = res[(res.key == key) & (res.method == m)].iloc[0]
-        for h in (0.005, 0.01):
-            for sgn in (-1, 1):
-                ax.axvline(sgn * rb[f"dr_h{h}"], color=style.INK if h == 0.01 else style.GRID,
-                           lw=0.8, ls=":" if h == 0.01 else "-", zorder=0)  # fmt: skip
+        for sgn in (-1, 1):  # Gaussian's default step only
+            ax.axvline(sgn * rb["dr_h0.01"], color=style.INK, lw=0.8, ls=":", zorder=0)
         style.clean_axes(ax, grid=False)
         mol_, bond_ = TITLE[key].split(", ")
         ax.set_title(f"{style.tex(LABEL[m])}\n{mol_} {bond_.split()[0]}", fontsize=style.ANNOT_FS - 0.5, color=color(m))
@@ -225,7 +220,7 @@ def zoom_figure(curves, res, out: Path):
     for ax in axes.flat[len(cases):]:
         ax.set_visible(False)
     for r in range(nrow):
-        axes[r, 0].set_ylabel(r"$\tilde\nu_{\mathrm{loc}}$, lin. part" + "\n" + r"removed / cm$^{-1}$", fontsize=style.ANNOT_FS)
+        axes[r, 0].set_ylabel(r"$\tilde\nu_{\mathrm{loc}}$ / cm$^{-1}$", fontsize=style.ANNOT_FS)
     fig.supxlabel(r"$\Delta r$(X–H) / Å", fontsize=style.BASE_FS)
     style.tight(fig, pad=0.4, w_pad=0.5, h_pad=0.8)
     style.save(fig, out, "surface_zoom")
